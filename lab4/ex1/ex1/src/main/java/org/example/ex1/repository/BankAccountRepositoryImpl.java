@@ -60,12 +60,14 @@ public class BankAccountRepositoryImpl implements BankAccountRepository{
     public BankAccount findByAccountNumber(String accountNumber) {
         String sql = "SELECT id, account_number, account_owner_name, account_balance FROM BANK_ACCOUNT WHERE account_number = ?";
 
-        RowMapper<BankAccount> bankAccountRowMapper = (rs, rowNum) -> new BankAccount(
-                rs.getInt("id"),
-                rs.getString("account_number"),
-                rs.getString("account_owner_name"),
-                rs.getDouble("account_balance")
-        );
+        RowMapper<BankAccount> bankAccountRowMapper = (rs, rowNum) -> {
+            BankAccount bankAccount = new BankAccount();
+            bankAccount.setId(rs.getInt("id"));
+            bankAccount.setAccountNumber(rs.getString("account_number"));
+            bankAccount.setAccountOwnerName(rs.getString("account_owner_name"));
+            bankAccount.setAccountBalance(rs.getDouble("account_balance"));
+            return bankAccount;
+        };
 
         return jdbcTemplate.queryForObject(sql, bankAccountRowMapper, accountNumber);
     }

@@ -9,4 +9,5 @@ public interface BankAccountService {
      List<BankAccount> retrieveAllAccounts();
      BankAccount findByAccountNumber(String accountNumber);
      int updateBalance(String accountNumber, double newBalance, String ifMatch);
+     void addTenBankAccountsTransactional();
 }

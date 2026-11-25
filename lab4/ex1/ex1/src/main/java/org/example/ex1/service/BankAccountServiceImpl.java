@@ -1,15 +1,13 @@
 package org.example.ex1.service;
 
 
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.example.ex1.model.BankAccount;
-import org.example.ex1.repository.BankAccountRepository;
-import org.example.ex1.repository.BankAccountRepositoryImpl;
+import org.example.ex1.repository.BankAccountJpaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.example.ex1.util.BankAccountServiceUtil.computeETag;
@@ -19,8 +17,7 @@ import static org.example.ex1.util.BankAccountServiceUtil.computeETag;
 @RequiredArgsConstructor
 public class BankAccountServiceImpl implements BankAccountService{
 
-    private final List<BankAccount> bankAccounts;
-    private final BankAccountRepository bankAccountRepository;
+    private final BankAccountJpaRepository bankAccountRepository;
 
 //    public BankAccountServiceImpl() {
 //        this.bankAccounts =  new ArrayList<>();
@@ -51,15 +48,32 @@ public class BankAccountServiceImpl implements BankAccountService{
 //        var violations = validator.validate(bankAccount);
 
 //        bankAccounts.add(bankAccount);
-       BankAccount result = bankAccountRepository.addNewBankAccount(bankAccount);
+       BankAccount result = bankAccountRepository.save(bankAccount);
 
         log.info("Added new bank account, {}", bankAccount);
         return result;
     }
 
     @Override
+    @Transactional
+    public void addTenBankAccountsTransactional() {
+        for (int i = 0; i < 10; i++) {
+            if (i == 5) {
+                throw new IllegalStateException("Intentional failure at account index 5 to demonstrate transaction rollback");
+            }
+
+            BankAccount bankAccount = BankAccount.builder()
+                    .accountNumber("TX-DEMO-" + i)
+                    .accountOwnerName("Transaction Demo")
+                    .accountBalance(100.0)
+                    .build();
+            bankAccountRepository.save(bankAccount);
+        }
+    }
+
+    @Override
     public List<BankAccount> retrieveAllAccounts() {
-        List<BankAccount> bankAccounts = bankAccountRepository.retrieveAllAccounts();
+        List<BankAccount> bankAccounts = bankAccountRepository.findAll();
         log.info("Retrieving all bank accounts, {}", bankAccounts);
         return bankAccounts;
     }
@@ -75,13 +89,14 @@ public class BankAccountServiceImpl implements BankAccountService{
 
 
     @Override
+    @Transactional
     public int updateBalance(String accountNumber, double newBalance, String ifMatch) {
         BankAccount exiting =  bankAccountRepository.findByAccountNumber(accountNumber);
 
         String exitingIfMatch = computeETag(exiting);
 
         if(exitingIfMatch.equals(ifMatch)){
-            return bankAccountRepository.updateBalance(accountNumber, newBalance);
+            return bankAccountRepository.updateBalanceNative(accountNumber, newBalance);
         }
         else {
             throw new RuntimeException("ETag mismatch. The resource has been modified by another process.");
@@ -91,7 +106,4 @@ public class BankAccountServiceImpl implements BankAccountService{
 //                .findFirst()
 //                .orElseThrow(() -> new RuntimeException("Bank account not found for account number: " + accountNumber));
     }
-
-
-
 }
