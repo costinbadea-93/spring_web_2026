@@ -16,6 +16,7 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
+
 @Entity
 @Table(name = "BANK_ACCOUNT")
 public class BankAccount {

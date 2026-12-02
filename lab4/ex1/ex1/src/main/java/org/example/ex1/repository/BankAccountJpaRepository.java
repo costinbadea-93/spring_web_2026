@@ -7,9 +7,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
+// JPQL ->
 public interface BankAccountJpaRepository extends JpaRepository<BankAccount, Integer> {
 
     BankAccount findByAccountNumber(String accountNumber);
+
+    //ACID -> ATOMIC, CONSISTENT, ISOLATED, DURABLE
 
     @Modifying
     @Transactional
