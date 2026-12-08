@@ -1,0 +1,38 @@
+Bank Account Management API - Project Requirements
+
+Purpose
+Build a REST API for creating and retrieving bank accounts, adding funds, withdrawing funds, and viewing account transaction history.
+
+Functional requirements
+1. Create an account with a unique account number, an initial balance, and the account holder's full name and email address.
+2. Require the account number to be 5-20 characters. Require the initial balance to be zero or greater, the holder name to be non-empty, and the email address to be valid.
+3. Retrieve an account by account number. Return its ID, account number, current balance, holder name and email, and transaction history.
+4. Top up an account with a positive amount. Increase the balance and record a TOPUP transaction with its amount and timestamp.
+5. Draw down from an account with a positive amount. Reject a withdrawal that exceeds the available balance; otherwise decrease the balance and record a DRAWDOWN transaction with its amount and timestamp.
+6. Persist balance changes and their associated transaction records atomically. Do not commit one without the other.
+7. Reject duplicate account numbers and return a clear client error.
+8. Return a not-found error when an account number does not exist.
+9. Validate request data and return useful error details for invalid or missing fields.
+
+API endpoints
+- POST /api/accounts - create an account; return HTTP 201 on success.
+- GET /api/accounts/{accountNumber} - retrieve an account.
+- POST /api/accounts/{accountNumber}/topup - add funds.
+- POST /api/accounts/{accountNumber}/drawdown - withdraw funds.
+- Return HTTP 400 for invalid input, duplicate account numbers, or insufficient funds; return HTTP 404 for an account that does not exist.
+
+Data requirements
+- Store account data in a bank_accounts table. Account numbers must be unique and balances must not be negative.
+- Store account holder name and email in an account_holders table. Each account has one holder; holder email addresses must be unique.
+- Store transactions in a transactions table. Each transaction belongs to one account and includes its type (TOPUP or DRAWDOWN), positive amount, and timestamp.
+- Use decimal-safe numeric types for all monetary values; do not use floating-point types.
+
+Technical requirements
+- Implement the application using Java 17 and Spring Boot.
+- Expose a REST API using Spring MVC and persist data using Spring Data JPA and MySQL.
+- Validate API requests and map application errors to appropriate HTTP status codes and readable responses.
+- Use database transactions to keep account balance and transaction history consistent.
+- Add automated tests for account creation and retrieval, successful top-ups and withdrawals, invalid amounts, insufficient funds, duplicate account numbers, and missing accounts.
+
+Out of scope unless separately requested
+- Authentication, authorization, a user interface, transfers between accounts, fees, interest, account closure, and integration with external banking systems.
