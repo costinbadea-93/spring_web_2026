@@ -2,9 +2,11 @@ package com.example.demo.service;
 
 import com.example.demo.dto.AccountResponse;
 import com.example.demo.dto.CreateAccountRequest;
+import com.example.demo.dto.TransactionRequest;
 import com.example.demo.model.AccountHolder;
 import com.example.demo.model.BankAccount;
 import com.example.demo.repository.BankAccountRepository;
+import com.example.demo.utils.InsufficientFundsException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -12,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -34,6 +37,8 @@ class BankAccountServiceTest {
 
     @Test
     void createAccountShouldSaveAndReturnAccount() {
+
+        // Arrange
         CreateAccountRequest request = new CreateAccountRequest();
         request.setAccountNumber("ACC100");
         request.setInitialBalance(new BigDecimal("100.00"));
@@ -45,12 +50,44 @@ class BankAccountServiceTest {
         when(accountRepository.existsByAccountNumber("ACC100")).thenReturn(false);
         when(accountRepository.save(any(BankAccount.class))).thenReturn(account);
 
+        // Act
         AccountResponse response = bankAccountService.createAccount(request);
 
+
+        // Assert
         assertEquals("ACC100", response.getAccountNumber());
         assertEquals(new BigDecimal("100.00"), response.getBalance());
         assertEquals("Jane Doe", response.getHolderName());
         verify(accountRepository).save(any(BankAccount.class));
+    }
+
+
+    @Test
+    void topUpShouldIncreaseBalance() {
+        BankAccount account = buildAccount("250.00");
+        TransactionRequest request = new TransactionRequest();
+        request.setAmount(new BigDecimal("50.00"));
+
+        when(accountRepository.findByAccountNumber("ACC100")).thenReturn(Optional.of(account));
+        when(accountRepository.save(account)).thenReturn(account);
+
+        AccountResponse response = bankAccountService.topUp("ACC100", request);
+
+        assertEquals(new BigDecimal("300.00"), response.getBalance());
+        verify(accountRepository).save(account);
+    }
+
+
+    @Test
+    void drawdownShouldRejectInsufficientBalance() {
+        BankAccount account = buildAccount("25.00");
+        TransactionRequest request = new TransactionRequest();
+        request.setAmount(new BigDecimal("50.00"));
+
+        when(accountRepository.findByAccountNumber("ACC100")).thenReturn(Optional.of(account));
+
+        assertThrows(InsufficientFundsException.class,
+                () -> bankAccountService.drawdown("ACC100", request));
     }
 
     private BankAccount buildAccount(String balance) {

@@ -44,6 +44,11 @@ public class BankAccountService {
         return mapToResponse(saved);
     }
 
+    private BankAccount getAccountOrThrow(String accountNumber) {
+        return accountRepository.findByAccountNumber(accountNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Bank account not found: " + accountNumber));
+    }
+
     @Transactional
     public AccountResponse topUp(String accountNumber, TransactionRequest request) {
         BankAccount account = getAccountOrThrow(accountNumber);
@@ -85,10 +90,7 @@ public class BankAccountService {
         return mapToResponse(getAccountOrThrow(accountNumber));
     }
 
-    private BankAccount getAccountOrThrow(String accountNumber) {
-        return accountRepository.findByAccountNumber(accountNumber)
-                .orElseThrow(() -> new ResourceNotFoundException("Bank account not found: " + accountNumber));
-    }
+
 
     private AccountResponse mapToResponse(BankAccount account) {
         return AccountResponse.builder()
